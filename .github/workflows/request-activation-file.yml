@@ -4,15 +4,32 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  actions: write
+
 jobs:
-  requestManualActivationFile:
-    name: Request manual activation file
+  cleanAndGenerate:
+    name: Clean Storage and Generate .alf
     runs-on: ubuntu-latest
     steps:
-      - name: Generate and print .alf file
+      - name: Delete old artifacts in this repo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          artifacts=$(gh api repos/${{ github.repository }}/actions/artifacts --jq '.artifacts[].id')
+          for id in $artifacts; do
+            echo "Deleting artifact $id..."
+            gh api -X DELETE repos/${{ github.repository }}/actions/artifacts/$id
+          done
+
+      - name: Generate .alf file via Docker
         run: |
           docker run --rm -v "$PWD:/work" -w /work unityci/editor:ubuntu-2021.3.3f1-base-1 \
             unity-editor -batchmode -nographics -quit -createManualActivationFile -logfile - || true
-          echo "=== COPY FROM HERE ==="
-          cat *.alf
-          echo "=== COPY UNTIL HERE ==="
+
+      - name: Upload .alf artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: unity-activation-file
+          path: "*.alf"
+          if-no-files-found: error

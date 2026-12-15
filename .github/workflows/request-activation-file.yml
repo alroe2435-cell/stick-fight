@@ -11,12 +11,11 @@ jobs:
     name: Run Unity Hub Desktop
     runs-on: ubuntu-latest
     steps:
-      - name: Install Desktop, noVNC, Browser, Unity Hub and Ngrok
+      - name: Install Desktop, Xvfb, x11vnc, Unity Hub and Ngrok
         run: |
           sudo apt-get update
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y xfce4 xfce4-goodies tightvncserver novnc websockify firefox curl gnupg wget
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y xfce4 xvfb x11vnc novnc websockify firefox curl gnupg wget
 
-          # Install Unity Hub (Updated format for modern Ubuntu)
           sudo install -d /etc/apt/keyrings
           curl -fsSL https://hub.unity3d.com/linux/keys/public | sudo gpg --dearmor -o /etc/apt/keyrings/unityhub.gpg
           sudo tee /etc/apt/sources.list.d/unityhub.sources > /dev/null << EOF
@@ -27,21 +26,22 @@ jobs:
           Signed-By: /etc/apt/keyrings/unityhub.gpg
           EOF
           sudo apt-get update
-          sudo apt-get install -y unityhub
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y unityhub
 
-          # Install Ngrok directly via binary
           wget -q https://bin.equinox.io/c/bNyj1mQVY4c/ngrok-v3-stable-linux-amd64.tgz
           sudo tar xvzf ngrok-v3-stable-linux-amd64.tgz -C /usr/local/bin
           rm ngrok-v3-stable-linux-amd64.tgz
 
-      - name: Start VNC and Ngrok Tunnel
+      - name: Start Modern VNC and Ngrok Tunnel
         env:
           NGROK_AUTHTOKEN: ${{ secrets.NGROK_AUTHTOKEN }}
         run: |
-          mkdir -p ~/.vnc
-          echo "123456" | vncpasswd -f > ~/.vnc/passwd
-          chmod 600 ~/.vnc/passwd
-          vncserver :1 -geometry 1280x720 -depth 24
+          Xvfb :1 -screen 0 1280x720x24 &
+          sleep 2
+          DISPLAY=:1 startxfce4 &
+          sleep 2
+          DISPLAY=:1 unityhub --no-sandbox &
+          x11vnc -display :1 -rfbport 5901 -passwd 123456 -forever -bg
           websockify -D --web=/usr/share/novnc/ 6080 localhost:5901
 
           ngrok config add-authtoken "$NGROK_AUTHTOKEN"

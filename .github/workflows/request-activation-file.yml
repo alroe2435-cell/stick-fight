@@ -9,15 +9,10 @@ jobs:
     name: Request manual activation file
     runs-on: ubuntu-latest
     steps:
-      - name: Generate .alf file via Docker
+      - name: Generate and print .alf file
         run: |
           docker run --rm -v "$PWD:/work" -w /work unityci/editor:ubuntu-2021.3.3f1-base-1 \
             unity-editor -batchmode -nographics -quit -createManualActivationFile -logfile - || true
-          ls -la
-
-      - name: Upload .alf artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: unity-activation-file
-          path: "*.alf"
-          if-no-files-found: error
+          echo "=== COPY FROM HERE ==="
+          cat *.alf
+          echo "=== COPY UNTIL HERE ==="

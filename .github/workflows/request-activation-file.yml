@@ -8,12 +8,11 @@ jobs:
   requestManualActivationFile:
     name: Request manual activation file
     runs-on: ubuntu-latest
-    container:
-      image: unityci/editor:ubuntu-2021.3.3f1-base-1
     steps:
-      - name: Generate .alf file
+      - name: Generate .alf file via Docker
         run: |
-          unity-editor -batchmode -nographics -quit -createManualActivationFile -logfile - || true
+          docker run --rm -v "$PWD:/work" -w /work unityci/editor:ubuntu-2021.3.3f1-base-1 \
+            unity-editor -batchmode -nographics -quit -createManualActivationFile -logfile - || true
           ls -la
 
       - name: Upload .alf artifact

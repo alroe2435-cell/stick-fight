@@ -11,19 +11,28 @@ jobs:
     name: Run Unity Hub Desktop
     runs-on: ubuntu-latest
     steps:
-      - name: Install Desktop, noVNC, Browser and Unity Hub
+      - name: Install Desktop, noVNC, Browser, Unity Hub and Ngrok
         run: |
           sudo apt-get update
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y xfce4 xfce4-goodies tightvncserver novnc websockify firefox curl gnupg
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y xfce4 xfce4-goodies tightvncserver novnc websockify firefox curl gnupg wget
 
-          wget -qO - https://unity3d.com | gpg --dearmor | sudo tee /usr/share/keyrings/Unity_Technologies_ApS.gpg > /dev/null
-          sudo sh -c 'echo "deb [signed-by=/usr/share/keyrings/Unity_Technologies_ApS.gpg] https://unity3d.com stable main" > /etc/apt/sources.list.d/unityhub.list'
+          # Install Unity Hub (Updated format for modern Ubuntu)
+          sudo install -d /etc/apt/keyrings
+          curl -fsSL https://hub.unity3d.com/linux/keys/public | sudo gpg --dearmor -o /etc/apt/keyrings/unityhub.gpg
+          sudo tee /etc/apt/sources.list.d/unityhub.sources > /dev/null << EOF
+          Types: deb
+          URIs: https://hub.unity3d.com/linux/repos/deb
+          Suites: stable
+          Components: main
+          Signed-By: /etc/apt/keyrings/unityhub.gpg
+          EOF
           sudo apt-get update
           sudo apt-get install -y unityhub
 
-          curl -sSL https://amazonaws.com | sudo tee /etc/apt/trusted.gpg.d/ngrok.asc >/dev/null
-          echo "deb https://amazonaws.com buster main" | sudo tee /etc/apt/sources.list.d/ngrok.list
-          sudo apt-get update && sudo apt-get install -y ngrok
+          # Install Ngrok directly via binary
+          wget -q https://bin.equinox.io/c/bNyj1mQVY4c/ngrok-v3-stable-linux-amd64.tgz
+          sudo tar xvzf ngrok-v3-stable-linux-amd64.tgz -C /usr/local/bin
+          rm ngrok-v3-stable-linux-amd64.tgz
 
       - name: Start VNC and Ngrok Tunnel
         env:

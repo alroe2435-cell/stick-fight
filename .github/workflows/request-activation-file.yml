@@ -2,24 +2,29 @@ name: Request Unity Activation File
 
 on:
   push:
+    paths:
+      - '.github/workflows/request-activation-file.yml'
   workflow_dispatch:
 
 permissions:
+  contents: write
   actions: write
 
 jobs:
-  cleanAndGenerate:
-    name: Clean Storage and Generate .alf
+  generateAndCommitAlf:
+    name: Generate and Save .alf to Repo
     runs-on: ubuntu-latest
     steps:
-      - name: Delete old artifacts in this repo
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Clean all artifacts in this repo
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           artifacts=$(gh api repos/${{ github.repository }}/actions/artifacts --jq '.artifacts[].id')
           for id in $artifacts; do
-            echo "Deleting artifact $id..."
-            gh api -X DELETE repos/${{ github.repository }}/actions/artifacts/$id
+            gh api -X DELETE repos/${{ github.repository }}/actions/artifacts/$id || true
           done
 
       - name: Generate .alf file via Docker
@@ -27,9 +32,10 @@ jobs:
           docker run --rm -v "$PWD:/work" -w /work unityci/editor:ubuntu-2021.3.3f1-base-1 \
             unity-editor -batchmode -nographics -quit -createManualActivationFile -logfile - || true
 
-      - name: Upload .alf artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: unity-activation-file
-          path: "*.alf"
-          if-no-files-found: error
+      - name: Save .alf directly to repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@github.com"
+          git add *.alf
+          git commit -m "Add Unity activation file"
+          git push

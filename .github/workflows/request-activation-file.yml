@@ -1,0 +1,22 @@
+name: Request Unity Activation File
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  requestManualActivationFile:
+    name: Request manual activation file
+    runs-on: ubuntu-latest
+    steps:
+      - name: Request manual activation file
+        id: getalf
+        uses: game-ci/unity-request-activation-file@v2
+        with:
+          unityVersion: 2021.3.3f1
+
+      - name: Expose as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.getalf.outputs.filePath }}
+          path: ${{ steps.getalf.outputs.filePath }}

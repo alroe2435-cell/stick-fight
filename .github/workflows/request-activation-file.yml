@@ -32,7 +32,7 @@ jobs:
           sudo tar xvzf ngrok-v3-stable-linux-amd64.tgz -C /usr/local/bin
           rm ngrok-v3-stable-linux-amd64.tgz
 
-      - name: Start Stable VNC and Ngrok Tunnel
+      - name: Start VNC with Open Terminal and Unity Hub
         env:
           NGROK_AUTHTOKEN: ${{ secrets.NGROK_AUTHTOKEN }}
         run: |
@@ -40,7 +40,8 @@ jobs:
           sleep 2
           DISPLAY=:1 openbox &
           sleep 1
-          DISPLAY=:1 xterm -e "dbus-run-session unityhub --no-sandbox --disable-gpu --use-gl=swiftshader" &
+          # Keep xterm open and run Unity Hub inside it
+          DISPLAY=:1 xterm -hold -e "dbus-run-session unityhub --no-sandbox --disable-gpu --use-gl=swiftshader" &
           x11vnc -display :1 -rfbport 5901 -passwd 123456 -forever -shared -bg
           websockify -D --web=/usr/share/novnc/ 6080 localhost:5901
 

@@ -1,4 +1,4 @@
-name: Get Unity ULF via Desktop
+name: Auto Get Unity ULF
 
 on:
   push:
@@ -7,14 +7,14 @@ on:
   workflow_dispatch:
 
 jobs:
-  unityDesktop:
-    name: Run Unity Hub Desktop
+  getUlfAuto:
+    name: Generate Unity License Automatically
     runs-on: ubuntu-latest
     steps:
-      - name: Install Desktop, Dependencies, Unity Hub and Ngrok
+      - name: Install Unity Hub and Dependencies
         run: |
           sudo apt-get update
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y openbox xterm xvfb x11vnc novnc websockify firefox curl gnupg wget dbus-x11 libnss3 libgbm1 libasound2t64
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y xvfb curl gnupg dbus-x11 libnss3 libgbm1 libasound2t64
 
           sudo install -d /etc/apt/keyrings
           curl -fsSL https://hub.unity3d.com/linux/keys/public | sudo gpg --dearmor -o /etc/apt/keyrings/unityhub.gpg
@@ -28,39 +28,24 @@ jobs:
           sudo apt-get update
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y unityhub
 
-          wget -q https://bin.equinox.io/c/bNyj1mQVY4c/ngrok-v3-stable-linux-amd64.tgz
-          sudo tar xvzf ngrok-v3-stable-linux-amd64.tgz -C /usr/local/bin
-          rm ngrok-v3-stable-linux-amd64.tgz
-
-      - name: Start VNC with Open Terminal and Unity Hub
+      - name: Login and Activate Personal License Headless
         env:
-          NGROK_AUTHTOKEN: ${{ secrets.NGROK_AUTHTOKEN }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: |
-          Xvfb :1 -screen 0 1280x720x24 &
-          sleep 2
-          DISPLAY=:1 openbox &
-          sleep 1
-          # Keep xterm open and run Unity Hub inside it
-          DISPLAY=:1 xterm -hold -e "dbus-run-session unityhub --no-sandbox --disable-gpu --use-gl=swiftshader" &
-          x11vnc -display :1 -rfbport 5901 -passwd 123456 -forever -shared -bg
-          websockify -D --web=/usr/share/novnc/ 6080 localhost:5901
-
-          ngrok config add-authtoken "$NGROK_AUTHTOKEN"
-          ngrok http 6080 --log=stdout > ngrok.log &
+          xvfb-run -a dbus-run-session unityhub -- --headless help || true
+          xvfb-run -a dbus-run-session unityhub -- --headless login -u "$UNITY_EMAIL" -p "$UNITY_PASSWORD" || true
           sleep 5
-          echo "=========================================="
-          echo "OPEN THIS LINK IN YOUR PHONE BROWSER:"
-          grep -o 'https://[^"]*ngrok[^"]*' ngrok.log | head -n 1
-          echo "VNC PASSWORD IS: 123456"
-          echo "=========================================="
+          xvfb-run -a dbus-run-session unityhub -- --headless activate-personal || true
+          sleep 5
 
-          for i in {1..360}; do
-            if [ -f ~/.local/share/unity3d/Unity/Unity_lic.ulf ]; then
-              echo "SUCCESS! ULF FILE FOUND!"
-              echo "=== COPY FROM HERE ==="
-              cat ~/.local/share/unity3d/Unity/Unity_lic.ulf
-              echo "=== COPY UNTIL HERE ==="
-              break
-            fi
-            sleep 5
-          done
+          echo "=== CHECKING FOR ULF FILE ==="
+          find ~ /root /etc /usr /var -name "*.ulf" 2>/dev/null || true
+
+          if [ -f ~/.local/share/unity3d/Unity/Unity_lic.ulf ]; then
+            echo "SUCCESS! COPY FROM HERE:"
+            cat ~/.local/share/unity3d/Unity/Unity_lic.ulf
+            echo "=== COPY UNTIL HERE ==="
+          else
+            echo "ULF not generated automatically (likely 2FA or browser auth required)."
+          fi

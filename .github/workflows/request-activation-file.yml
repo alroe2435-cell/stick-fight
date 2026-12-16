@@ -14,7 +14,7 @@ jobs:
       - name: Install Xvfb, x11vnc, Window Manager, Unity Hub and Ngrok
         run: |
           sudo apt-get update
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y openbox xvfb x11vnc novnc websockify firefox curl gnupg wget
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y openbox xterm xvfb x11vnc novnc websockify firefox curl gnupg wget
 
           sudo install -d /etc/apt/keyrings
           curl -fsSL https://hub.unity3d.com/linux/keys/public | sudo gpg --dearmor -o /etc/apt/keyrings/unityhub.gpg
@@ -40,7 +40,7 @@ jobs:
           sleep 2
           DISPLAY=:1 openbox &
           sleep 1
-          DISPLAY=:1 unityhub --no-sandbox &
+          DISPLAY=:1 unityhub --no-sandbox --disable-gpu --disable-software-rasterizer &
           x11vnc -display :1 -rfbport 5901 -passwd 123456 -forever -shared -bg
           websockify -D --web=/usr/share/novnc/ 6080 localhost:5901
 
